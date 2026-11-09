@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: climb
+      POSTGRES_DB: climbing
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?copy .env.example to .env}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+
+volumes:
+  dbdata:
