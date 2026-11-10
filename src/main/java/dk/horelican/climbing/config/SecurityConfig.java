@@ -4,6 +4,7 @@ import dk.horelican.climbing.service.UserService;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -44,6 +45,9 @@ import static org.springframework.security.web.servlet.util.matcher.PathPatternR
             // Checked here, before the request reaches a controller: permission always wins over validation.
             // hasRole sees the CURRENT role from the database (CurrentUserFilter), not the one saved at login.
             .requestMatchers("/api/v1/users", "/api/v1/users/**", "/admin", "/admin.html").hasRole("ADMIN")
+            // Every logged-in user may read routes; any other method on routes is ADMIN only (deny by default).
+            .requestMatchers(HttpMethod.GET, "/api/v1/routes", "/api/v1/routes/**").authenticated()
+            .requestMatchers("/api/v1/routes", "/api/v1/routes/**").hasRole("ADMIN")
             .requestMatchers("/login", "/api/v1/health", "/css/**").permitAll()
             .anyRequest().authenticated())
         .formLogin(form -> form

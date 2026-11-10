@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Climbing Logbook</title>
+  <title>Routes – Climbing Logbook</title>
   <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
@@ -11,13 +11,79 @@
     <h1>Climbing Logbook</h1>
   </header>
   <nav>
+    <a href="/" aria-current="page">Routes</a>
     <!-- Placeholder links: the screens are built in later tasks. -->
-    <a href="#">Routes</a>
     <a href="#">History</a>
     <a href="#">Pyramid</a>
     <!-- Shown by app.js for the admin only; the server enforces the role anyway. -->
     <a href="/admin" id="nav-admin" hidden>Users</a>
   </nav>
+  <main>
+    <form id="filters" class="filters" aria-label="Filter routes">
+      <label>Discipline
+        <select name="discipline">
+          <option value="">All</option>
+          <option value="LEAD">Lead</option>
+          <option value="BOULDER">Boulder</option>
+        </select>
+      </label>
+      <label>Grade
+        <select name="gradeId" disabled>
+          <option value="">All</option>
+        </select>
+      </label>
+      <label>Colour
+        <select name="holdColour" class="colour-select">
+          <option value="">All</option>
+        </select>
+      </label>
+    </form>
+
+    <!-- Admin only (shown by routes.js). -->
+    <details id="add-route" class="add-route" hidden>
+      <summary>Add route</summary>
+      <form id="add-form" class="form route-form"></form>
+    </details>
+
+    <p id="list-message" class="message" role="status" hidden></p>
+    <ul id="route-list" class="route-list"></ul>
+  </main>
+
+  <!-- Discipline, grade and colour fields, used for both "Add route" and "Edit". -->
+  <template id="route-fields">
+    <label>Discipline
+      <select name="discipline" required>
+        <option value="LEAD">Lead</option>
+        <option value="BOULDER">Boulder</option>
+      </select>
+    </label>
+    <label>Grade
+      <select name="gradeId" required></select>
+    </label>
+    <label>Colour
+      <select name="holdColour" required></select>
+    </label>
+    <p class="message form-message" role="status" hidden></p>
+    <button type="submit"></button>
+  </template>
+
+  <template id="route-row">
+    <li class="route">
+      <div class="route-main">
+        <span class="swatch" aria-hidden="true"></span>
+        <span class="route-grade"></span>
+        <span class="route-meta"></span>
+      </div>
+      <div class="route-admin" hidden>
+        <button type="button" class="edit">Edit</button>
+        <button type="button" class="archive">Archive</button>
+      </div>
+      <form class="form route-form edit-form" hidden></form>
+      <p class="message row-message" role="status" hidden></p>
+    </li>
+  </template>
+
   <script src="/js/app.js"></script>
+  <script src="/js/routes.js"></script>
 </body>
 </html>

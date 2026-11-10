@@ -135,3 +135,123 @@ h2 {
   border-color: #b00020;
   color: #b00020;
 }
+
+/* Routes screen */
+
+nav a[aria-current="page"] {
+  border-bottom: 3px solid #1a5fb4;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.filters label,
+.route-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.filters select,
+.route-form select {
+  width: 100%;
+  padding: 8px;
+  font-size: 1rem;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.add-route {
+  margin-bottom: 16px;
+}
+
+.add-route summary {
+  padding: 8px 0;
+  font-weight: 600;
+  color: #1a5fb4;
+  cursor: pointer;
+}
+
+.route-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.route {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.route-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.route-grade {
+  min-width: 3.5em;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.route-meta {
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.route-admin {
+  display: flex;
+  gap: 8px;
+}
+
+.route button {
+  padding: 8px 12px;
+  font-size: 0.95rem;
+  border: 1px solid #1a5fb4;
+  border-radius: 4px;
+  background: #fff;
+  color: #1a5fb4;
+}
+
+.route button.archive {
+  border-color: #b00020;
+  color: #b00020;
+}
+
+.route .route-form button[type="submit"] {
+  color: #fff;
+  background: #1a5fb4;
+}
+
+/* Hold colour dots (plain CSS, no images). */
+.swatch {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid #888;
+}
+
+.swatch-red { background: #d32f2f; }
+.swatch-yellow { background: #fbc02d; }
+.swatch-black { background: #212121; }
+.swatch-white { background: #fff; }
+.swatch-pink { background: #f06292; }
+.swatch-gray { background: #9e9e9e; }
+.swatch-blue { background: #1976d2; }
+.swatch-green { background: #388e3c; }
+.swatch-purple { background: #7b1fa2; }
+.swatch-mint { background: #98e0c4; }
+.swatch-orange { background: #f57c00; }
+.swatch-teal { background: #00897b; }

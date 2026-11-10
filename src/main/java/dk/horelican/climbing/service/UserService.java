@@ -33,7 +33,7 @@ public interface UserService
    * instead of creating a second user. Throws IdempotencyKeyReusedException if the key was used for another username,
    * UsernameTakenException if the username exists.
    */
-  CreateMemberResult createMember(String adminUsername, UUID idempotencyKey, String username, String password);
+  CreateResult<AppUser> createMember(String adminUsername, UUID idempotencyKey, String username, String password);
 
   /**
    * Deactivates a user; deactivating an already deactivated user changes nothing. Throws UserNotFoundException for an

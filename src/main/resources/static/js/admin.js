@@ -80,30 +80,21 @@ function renderUser(user) {
   return row;
 }
 
-// One Idempotency-Key per submission: kept for retries of the same input (network error or server error), so the
-// server can recognise a repeat and nothing is created twice. A new key starts after success, or as soon as the
-// admin edits the form, because then it is a different submission (e.g. a corrected username after a 409).
-var pendingKey = null;
-
-createForm.addEventListener('input', function () {
-  pendingKey = null;
-});
+// Retrying the same submission reuses its Idempotency-Key, so a member is never created twice (see app.js).
+var createKey = idempotencyKeyFor(createForm);
 
 createForm.addEventListener('submit', async function (event) {
   event.preventDefault();
   var message = document.getElementById('create-message');
   var button = createForm.querySelector('button');
-  if (!pendingKey) {
-    pendingKey = crypto.randomUUID();
-  }
   button.disabled = true;
   try {
     var response = await api('POST', '/api/v1/users',
         { username: createForm.username.value, password: createForm.password.value },
-        { 'Idempotency-Key': pendingKey });
+        { 'Idempotency-Key': createKey.current() });
     if (response.status === 201) {
       var created = await response.json();
-      pendingKey = null;
+      createKey.done();
       createForm.reset();
       showMessage(message, 'Created ' + created.username + '.');
       await loadUsers();

@@ -4,7 +4,7 @@ import dk.horelican.climbing.dto.CreateUserRequest;
 import dk.horelican.climbing.dto.SetPasswordRequest;
 import dk.horelican.climbing.dto.UserResponse;
 import dk.horelican.climbing.model.AppUser;
-import dk.horelican.climbing.service.CreateMemberResult;
+import dk.horelican.climbing.service.CreateResult;
 import dk.horelican.climbing.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -46,9 +46,9 @@ import java.util.UUID;
   @PostMapping public ResponseEntity<UserResponse> create(@RequestHeader("Idempotency-Key") UUID idempotencyKey,
       @Valid @RequestBody CreateUserRequest request, Authentication authentication)
   {
-    CreateMemberResult result = userService.createMember(authentication.getName(), idempotencyKey,
+    CreateResult<AppUser> result = userService.createMember(authentication.getName(), idempotencyKey,
         request.username(), request.password());
-    AppUser user = result.user();
+    AppUser user = result.resource();
     return ResponseEntity.status(result.status())
         .location(URI.create("/api/v1/users/" + user.getId()))
         .body(toResponse(user));

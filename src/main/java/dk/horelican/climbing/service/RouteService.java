@@ -1,0 +1,38 @@
+package dk.horelican.climbing.service;
+
+import dk.horelican.climbing.model.Discipline;
+import dk.horelican.climbing.model.HoldColour;
+import dk.horelican.climbing.model.Route;
+
+import java.util.List;
+import java.util.UUID;
+
+public interface RouteService
+{
+
+  /**
+   * Active routes, newest first. Every filter is optional (null = any). Throws InvalidGradeException if gradeId is
+   * unknown or does not belong to the given discipline.
+   */
+  List<Route> findActive(Discipline discipline, Long gradeId, HoldColour holdColour);
+
+  /** Also returns archived routes. Throws RouteNotFoundException if there is no such route. */
+  Route findById(Long id);
+
+  /**
+   * Creates a route, idempotent per admin and key (see IdempotencyService). Throws InvalidGradeException if the grade
+   * is unknown or belongs to another discipline.
+   */
+  CreateResult<Route> create(String adminUsername, UUID idempotencyKey, Discipline discipline, HoldColour holdColour,
+      Long gradeId);
+
+  /**
+   * Changes all fields, including the grade. Throws RouteNotFoundException, RouteArchivedException for an archived
+   * route, or InvalidGradeException, checked in that order.
+   */
+  Route update(Long id, Discipline discipline, HoldColour holdColour, Long gradeId);
+
+  /** Archives a route for good; archiving an archived route changes nothing. Throws RouteNotFoundException. */
+  void archive(Long id);
+
+}

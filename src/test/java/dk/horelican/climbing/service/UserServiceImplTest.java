@@ -1,10 +1,9 @@
 package dk.horelican.climbing.service;
 
 import dk.horelican.climbing.model.AppUser;
-import dk.horelican.climbing.model.IdempotencyKey;
+import dk.horelican.climbing.model.IdempotentResource;
 import dk.horelican.climbing.model.Role;
 import dk.horelican.climbing.repository.AppUserRepository;
-import dk.horelican.climbing.repository.IdempotencyKeyRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -12,24 +11,27 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+// Replays and key reuse are tested in IdempotencyServiceImplTest; here the idempotency service just runs "create".
 class UserServiceImplTest
 {
 
   private static final UUID KEY = UUID.randomUUID();
 
   private final AppUserRepository appUserRepository = mock(AppUserRepository.class);
-  private final IdempotencyKeyRepository idempotencyKeyRepository = mock(IdempotencyKeyRepository.class);
+  private final IdempotencyService idempotencyService = mock(IdempotencyService.class);
   private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
-  private final UserServiceImpl userService = new UserServiceImpl(appUserRepository, idempotencyKeyRepository,
+  private final UserServiceImpl userService = new UserServiceImpl(appUserRepository, idempotencyService,
       passwordEncoder);
 
   // --- admin bootstrap ---
@@ -87,58 +89,30 @@ class UserServiceImplTest
 
   // --- create member ---
 
-  @Test void createMemberSavesMemberWithHashedPasswordAndRemembersKey()
+  @Test void createMemberSavesMemberWithHashedPasswordUnderUsernameFingerprint()
   {
-    AppUser admin = givenAdmin();
+    givenIdempotencyServiceRunsCreate();
     when(appUserRepository.existsByUsername("anna")).thenReturn(false);
     when(passwordEncoder.encode("secret")).thenReturn("hashed-secret");
     when(appUserRepository.save(any(AppUser.class))).thenAnswer(call -> withId(call.getArgument(0), 7L));
+    when(appUserRepository.findById(7L)).thenAnswer(call -> Optional.of(user(7L, "anna", Role.MEMBER)));
 
-    CreateMemberResult result = userService.createMember("admin", KEY, "anna", "secret");
+    CreateResult<AppUser> result = userService.createMember("admin", KEY, "anna", "secret");
 
-    assertThat(result.replayed()).isFalse();
     assertThat(result.status()).isEqualTo(201);
-    assertThat(result.user().getRole()).isEqualTo(Role.MEMBER);
-    assertThat(result.user().getPasswordHash()).isEqualTo("hashed-secret");
-    ArgumentCaptor<IdempotencyKey> key = ArgumentCaptor.forClass(IdempotencyKey.class);
-    verify(idempotencyKeyRepository).save(key.capture());
-    assertThat(key.getValue().getIdempotencyKey()).isEqualTo(KEY);
-    assertThat(key.getValue().getAdminId()).isEqualTo(admin.getId());
-    assertThat(key.getValue().getCreatedUserId()).isEqualTo(7L);
-    assertThat(key.getValue().getResponseStatus()).isEqualTo(201);
-  }
-
-  @Test void createMemberWithKnownKeyReturnsOriginalResultWithoutCreating()
-  {
-    AppUser admin = givenAdmin();
-    AppUser anna = user(7L, "anna", Role.MEMBER);
-    when(idempotencyKeyRepository.findByAdminIdAndIdempotencyKey(admin.getId(), KEY))
-        .thenReturn(Optional.of(new IdempotencyKey(KEY, admin.getId(), 7L, 201)));
-    when(appUserRepository.findById(7L)).thenReturn(Optional.of(anna));
-
-    CreateMemberResult result = userService.createMember("admin", KEY, "anna", "secret");
-
-    assertThat(result.replayed()).isTrue();
-    assertThat(result.status()).isEqualTo(201);
-    assertThat(result.user()).isSameAs(anna);
-    verify(appUserRepository, never()).save(any());
-  }
-
-  @Test void createMemberWithKnownKeyButOtherUsernameFails()
-  {
-    AppUser admin = givenAdmin();
-    when(idempotencyKeyRepository.findByAdminIdAndIdempotencyKey(admin.getId(), KEY))
-        .thenReturn(Optional.of(new IdempotencyKey(KEY, admin.getId(), 7L, 201)));
-    when(appUserRepository.findById(7L)).thenReturn(Optional.of(user(7L, "anna", Role.MEMBER)));
-
-    assertThatThrownBy(() -> userService.createMember("admin", KEY, "bob", "secret"))
-        .isInstanceOf(IdempotencyKeyReusedException.class);
-    verify(appUserRepository, never()).save(any());
+    assertThat(result.resource().getId()).isEqualTo(7L);
+    ArgumentCaptor<AppUser> saved = ArgumentCaptor.forClass(AppUser.class);
+    verify(appUserRepository).save(saved.capture());
+    assertThat(saved.getValue().getRole()).isEqualTo(Role.MEMBER);
+    assertThat(saved.getValue().getPasswordHash()).isEqualTo("hashed-secret");
+    // The password never becomes part of the stored fingerprint.
+    verify(idempotencyService).execute(eq("admin"), eq(KEY), eq(IdempotentResource.USER), eq("username=anna"),
+        any());
   }
 
   @Test void createMemberWithTakenUsernameFails()
   {
-    givenAdmin();
+    givenIdempotencyServiceRunsCreate();
     when(appUserRepository.existsByUsername("anna")).thenReturn(true);
 
     assertThatThrownBy(() -> userService.createMember("admin", KEY, "anna", "secret"))
@@ -212,12 +186,18 @@ class UserServiceImplTest
 
   // --- helpers ---
 
+  private void givenIdempotencyServiceRunsCreate()
+  {
+    when(idempotencyService.execute(any(), any(), any(), any(), any())).thenAnswer(call -> {
+      Supplier<Long> create = call.getArgument(4);
+      return new IdempotentResult(create.get(), 201, false);
+    });
+  }
+
   private AppUser givenAdmin()
   {
     AppUser admin = user(1L, "admin", Role.ADMIN);
     when(appUserRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
-    when(appUserRepository.findByUsernameForUpdate("admin")).thenReturn(Optional.of(admin));
-    when(idempotencyKeyRepository.findByAdminIdAndIdempotencyKey(any(), any())).thenReturn(Optional.empty());
     return admin;
   }
 
