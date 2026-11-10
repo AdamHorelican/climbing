@@ -5,6 +5,7 @@ import dk.horelican.climbing.model.Grade;
 import dk.horelican.climbing.model.HoldColour;
 import dk.horelican.climbing.model.IdempotentResource;
 import dk.horelican.climbing.model.Route;
+import dk.horelican.climbing.repository.AttemptRepository;
 import dk.horelican.climbing.repository.GradeRepository;
 import dk.horelican.climbing.repository.RouteRepository;
 import org.hibernate.exception.ConstraintViolationException;
@@ -24,13 +25,15 @@ import java.util.function.Supplier;
 
   private final RouteRepository routeRepository;
   private final GradeRepository gradeRepository;
+  private final AttemptRepository attemptRepository;
   private final IdempotencyService idempotencyService;
 
   public RouteServiceImpl(RouteRepository routeRepository, GradeRepository gradeRepository,
-      IdempotencyService idempotencyService)
+      AttemptRepository attemptRepository, IdempotencyService idempotencyService)
   {
     this.routeRepository = routeRepository;
     this.gradeRepository = gradeRepository;
+    this.attemptRepository = attemptRepository;
     this.idempotencyService = idempotencyService;
   }
 
@@ -73,6 +76,12 @@ import java.util.function.Supplier;
     if (route.isArchived())
     {
       throw new RouteArchivedException();
+    }
+    // Attempts store the route's discipline and its answers depend on it (and the database ties them together), so
+    // a route that has been attempted keeps its discipline. Colour and grade can still change.
+    if (route.getDiscipline() != discipline && attemptRepository.existsByRouteId(id))
+    {
+      throw new RouteHasAttemptsException();
     }
     Grade grade = gradeFor(discipline, gradeId);
     requireNoActiveIdentical(discipline, holdColour, gradeId, id);

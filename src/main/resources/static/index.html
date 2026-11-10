@@ -69,11 +69,12 @@
 
   <template id="route-row">
     <li class="route">
-      <div class="route-main">
+      <!-- Tapping the route opens its page (log an attempt, see my history). Admin buttons stay outside the link. -->
+      <a class="route-main">
         <span class="swatch" aria-hidden="true"></span>
         <span class="route-grade"></span>
         <span class="route-meta"></span>
-      </div>
+      </a>
       <div class="route-admin" hidden>
         <button type="button" class="edit">Edit</button>
         <button type="button" class="archive">Archive</button>

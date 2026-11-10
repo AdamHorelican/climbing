@@ -8,4 +8,9 @@ public class RouteArchivedException extends RuntimeException
     super("This route is archived and can no longer be changed.");
   }
 
+  public RouteArchivedException(String message)
+  {
+    super(message);
+  }
+
 }

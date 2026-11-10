@@ -24,7 +24,7 @@ import java.util.UUID;
 
   @Column(nullable = false) private UUID idempotencyKey;
 
-  @Column(nullable = false) private Long adminId;
+  @Column(nullable = false) private Long userId;
 
   @Enumerated(EnumType.STRING) @Column(nullable = false) private IdempotentResource resourceType;
 
@@ -40,11 +40,11 @@ import java.util.UUID;
   {
   }
 
-  public IdempotencyKey(UUID idempotencyKey, Long adminId, IdempotentResource resourceType, Long resourceId,
+  public IdempotencyKey(UUID idempotencyKey, Long userId, IdempotentResource resourceType, Long resourceId,
       String requestFingerprint, int responseStatus)
   {
     this.idempotencyKey = idempotencyKey;
-    this.adminId = adminId;
+    this.userId = userId;
     this.resourceType = resourceType;
     this.resourceId = resourceId;
     this.requestFingerprint = requestFingerprint;
@@ -68,9 +68,9 @@ import java.util.UUID;
     return idempotencyKey;
   }
 
-  public Long getAdminId()
+  public Long getUserId()
   {
-    return adminId;
+    return userId;
   }
 
   public IdempotentResource getResourceType()

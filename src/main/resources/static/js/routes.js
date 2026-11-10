@@ -102,6 +102,7 @@ filters.holdColour.addEventListener('change', loadRoutes);
 
 function renderRoute(route) {
   var row = document.getElementById('route-row').content.firstElementChild.cloneNode(true);
+  row.querySelector('.route-main').href = '/routes/' + route.id;
   var swatch = row.querySelector('.swatch');
   swatch.classList.add('swatch-' + route.holdColour.toLowerCase());
   row.querySelector('.route-grade').textContent = route.grade.label;

@@ -5,6 +5,7 @@ import dk.horelican.climbing.model.Grade;
 import dk.horelican.climbing.model.HoldColour;
 import dk.horelican.climbing.model.IdempotentResource;
 import dk.horelican.climbing.model.Route;
+import dk.horelican.climbing.repository.AttemptRepository;
 import dk.horelican.climbing.repository.GradeRepository;
 import dk.horelican.climbing.repository.RouteRepository;
 import org.hibernate.exception.ConstraintViolationException;
@@ -37,8 +38,9 @@ class RouteServiceImplTest
   private final RouteRepository routeRepository = mock(RouteRepository.class);
   private final GradeRepository gradeRepository = mock(GradeRepository.class);
   private final IdempotencyService idempotencyService = mock(IdempotencyService.class);
+  private final AttemptRepository attemptRepository = mock(AttemptRepository.class);
   private final RouteServiceImpl routeService = new RouteServiceImpl(routeRepository, gradeRepository,
-      idempotencyService);
+      attemptRepository, idempotencyService);
 
   private final Grade lead6a = grade(LEAD_6A, Discipline.LEAD, "6a");
   private final Grade boulderGreen = grade(BOULDER_GREEN, Discipline.BOULDER, "green");
@@ -122,6 +124,33 @@ class RouteServiceImplTest
 
     assertThatThrownBy(() -> routeService.update(99L, Discipline.LEAD, HoldColour.RED, LEAD_6A))
         .isInstanceOf(RouteNotFoundException.class);
+  }
+
+  // --- discipline is fixed once a route has attempts ---
+
+  @Test void changingDisciplineOfRouteWithAttemptsFails()
+  {
+    givenGrades();
+    Route route = givenRoute(new Route(Discipline.LEAD, HoldColour.RED, lead6a));
+    when(attemptRepository.existsByRouteId(route.getId())).thenReturn(true);
+
+    assertThatThrownBy(() -> routeService.update(route.getId(), Discipline.BOULDER, HoldColour.RED, BOULDER_GREEN))
+        .isInstanceOf(RouteHasAttemptsException.class);
+    assertThat(route.getDiscipline()).isEqualTo(Discipline.LEAD);
+  }
+
+  @Test void routeWithAttemptsCanStillChangeColourAndGrade()
+  {
+    Grade lead6b = grade(14L, Discipline.LEAD, "6b");
+    givenGrades();
+    when(gradeRepository.findById(14L)).thenReturn(Optional.of(lead6b));
+    Route route = givenRoute(new Route(Discipline.LEAD, HoldColour.RED, lead6a));
+    when(attemptRepository.existsByRouteId(route.getId())).thenReturn(true);
+
+    routeService.update(route.getId(), Discipline.LEAD, HoldColour.BLUE, 14L);
+
+    assertThat(route.getHoldColour()).isEqualTo(HoldColour.BLUE);
+    assertThat(route.getGrade()).isSameAs(lead6b);
   }
 
   // --- no two identical active routes ---

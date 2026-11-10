@@ -1,10 +1,13 @@
 package dk.horelican.climbing.controller;
 
+import dk.horelican.climbing.service.AttemptNotFoundException;
 import dk.horelican.climbing.service.CannotDeactivateSelfException;
 import dk.horelican.climbing.service.DuplicateRouteException;
 import dk.horelican.climbing.service.IdempotencyKeyReusedException;
+import dk.horelican.climbing.service.InvalidAttemptException;
 import dk.horelican.climbing.service.InvalidGradeException;
 import dk.horelican.climbing.service.RouteArchivedException;
+import dk.horelican.climbing.service.RouteHasAttemptsException;
 import dk.horelican.climbing.service.RouteNotFoundException;
 import dk.horelican.climbing.service.UserNotFoundException;
 import dk.horelican.climbing.service.UsernameTakenException;
@@ -31,20 +34,21 @@ import java.util.stream.Collectors;
 @RestControllerAdvice public class ApiExceptionHandler extends ResponseEntityExceptionHandler
 {
 
-  @ExceptionHandler({UserNotFoundException.class, RouteNotFoundException.class}) ProblemDetail notFound(
-      RuntimeException e)
+  @ExceptionHandler({UserNotFoundException.class, RouteNotFoundException.class, AttemptNotFoundException.class})
+  ProblemDetail notFound(RuntimeException e)
   {
     return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
   }
 
   @ExceptionHandler({UsernameTakenException.class, CannotDeactivateSelfException.class, RouteArchivedException.class,
-      DuplicateRouteException.class})
+      DuplicateRouteException.class, RouteHasAttemptsException.class})
   ProblemDetail conflict(RuntimeException e)
   {
     return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
   }
 
-  @ExceptionHandler(InvalidGradeException.class) ProblemDetail invalidGrade(InvalidGradeException e)
+  @ExceptionHandler({InvalidGradeException.class, InvalidAttemptException.class}) ProblemDetail badRequest(
+      RuntimeException e)
   {
     return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
   }

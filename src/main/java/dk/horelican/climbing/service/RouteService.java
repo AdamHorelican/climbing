@@ -29,8 +29,8 @@ public interface RouteService
 
   /**
    * Changes all fields, including the grade. Throws RouteNotFoundException, RouteArchivedException for an archived
-   * route, InvalidGradeException, or DuplicateRouteException if another active route has the new values, checked in
-   * that order.
+   * route, RouteHasAttemptsException if the discipline changes on a route that has attempts, InvalidGradeException,
+   * or DuplicateRouteException if another active route has the new values, checked in that order.
    */
   Route update(Long id, Discipline discipline, HoldColour holdColour, Long gradeId);
 

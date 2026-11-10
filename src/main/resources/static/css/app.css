@@ -255,3 +255,214 @@ nav a[aria-current="page"] {
 .swatch-mint { background: #98e0c4; }
 .swatch-orange { background: #f57c00; }
 .swatch-teal { background: #00897b; }
+
+/* Route list: the whole row is a link to the route page */
+
+a.route-main {
+  color: inherit;
+  text-decoration: none;
+  padding: 4px 0;
+}
+
+/* Route page */
+
+.back-link {
+  color: #1a5fb4;
+  text-decoration: none;
+}
+
+.route-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 1.1rem;
+}
+
+.route-info .route-grade {
+  font-size: 1.6rem;
+}
+
+.badge {
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #eee;
+  color: #555;
+  font-size: 0.85rem;
+}
+
+.attempt-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.attempt-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.attempt-form legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.optional {
+  color: #777;
+  font-weight: 400;
+  font-size: 0.9rem;
+}
+
+/* Radio groups as big tap buttons: the real radio stays in the page (keyboard, screen readers) but is invisible. */
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choice legend {
+  width: 100%;
+}
+
+.choice label {
+  flex: 1 1 0;
+  min-width: 6.5em;
+  position: relative;
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.choice span {
+  display: block;
+  min-height: 48px;
+  padding: 12px 8px;
+  box-sizing: border-box;
+  border: 2px solid #bbb;
+  border-radius: 6px;
+  text-align: center;
+  font-weight: 600;
+  background: #fff;
+}
+
+.choice input:checked + span {
+  border-color: #1a5fb4;
+  background: #1a5fb4;
+  color: #fff;
+}
+
+.choice input:focus-visible + span {
+  outline: 3px solid #f5a623;
+  outline-offset: 2px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepper legend {
+  width: 100%;
+}
+
+.stepper button {
+  width: 48px;
+  height: 48px;
+  font-size: 1.4rem;
+  border: 2px solid #1a5fb4;
+  border-radius: 6px;
+  background: #fff;
+  color: #1a5fb4;
+}
+
+.stepper input {
+  width: 4em;
+  height: 44px;
+  font-size: 1.2rem;
+  text-align: center;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+}
+
+.attempt-form .note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.attempt-form textarea {
+  padding: 8px;
+  font: inherit;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+}
+
+.attempt-form .save {
+  min-height: 52px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #fff;
+  background: #1a5fb4;
+  border: 0;
+  border-radius: 6px;
+}
+
+/* History */
+
+.history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.attempt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.attempt-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.attempt-time,
+.attempt-details {
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.attempt-note {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.attempt-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.attempt-actions button {
+  padding: 8px 12px;
+  font-size: 0.95rem;
+  border: 1px solid #1a5fb4;
+  border-radius: 4px;
+  background: #fff;
+  color: #1a5fb4;
+}
+
+.attempt-actions button.delete {
+  border-color: #b00020;
+  color: #b00020;
+}

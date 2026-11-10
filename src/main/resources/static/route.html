@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Route – Climbing Logbook</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header>
+    <h1>Climbing Logbook</h1>
+  </header>
+  <nav>
+    <a href="/">Routes</a>
+    <!-- Placeholder links: the screens are built in later tasks. -->
+    <a href="#">History</a>
+    <a href="#">Pyramid</a>
+    <a href="/admin" id="nav-admin" hidden>Users</a>
+  </nav>
+  <main>
+    <p><a href="/" class="back-link">← All routes</a></p>
+
+    <section id="route-info" class="route-info" aria-live="polite">
+      <span class="swatch" aria-hidden="true"></span>
+      <span class="route-grade"></span>
+      <span class="route-meta"></span>
+      <span class="badge" id="archived-badge" hidden>Archived</span>
+    </section>
+    <p id="page-message" class="message" role="status" hidden></p>
+
+    <!-- Filled by route.js with the questions for this route's discipline; not shown for archived routes. -->
+    <section id="log-section" hidden>
+      <h2>Log an attempt</h2>
+      <form id="log-form" class="attempt-form"></form>
+    </section>
+
+    <section>
+      <h2>My history on this route</h2>
+      <p id="history-message" class="message" role="status" hidden></p>
+      <ul id="history" class="history"></ul>
+    </section>
+  </main>
+
+  <!-- Lead questions (FR-11). Nothing is preselected, so every answer is a deliberate tap. -->
+  <template id="lead-fields">
+    <fieldset class="choice">
+      <legend>Outcome</legend>
+      <label><input type="radio" name="leadOutcome" value="CLEAN" required><span>Clean</span></label>
+      <label><input type="radio" name="leadOutcome" value="TOPPED_WITH_BREAKS"><span>Topped with breaks</span></label>
+      <label><input type="radio" name="leadOutcome" value="NOT_TOPPED"><span>Didn't reach the top</span></label>
+    </fieldset>
+    <fieldset class="stepper" data-breaks hidden>
+      <legend>Breaks (rests on the rope)</legend>
+      <button type="button" data-step="-1" aria-label="One break less">−</button>
+      <input type="number" name="breaks" inputmode="numeric" min="0" step="1" aria-label="Breaks">
+      <button type="button" data-step="1" aria-label="One break more">+</button>
+    </fieldset>
+    <fieldset class="choice">
+      <legend>Felt difficulty</legend>
+      <label><input type="radio" name="feltDifficulty" value="EASY" required><span>Easy</span></label>
+      <label><input type="radio" name="feltDifficulty" value="MODERATE"><span>Moderate</span></label>
+      <label><input type="radio" name="feltDifficulty" value="MAX_EFFORT"><span>100%</span></label>
+    </fieldset>
+    <fieldset class="choice">
+      <legend>Limiter <span class="optional">(optional)</span></legend>
+      <label><input type="radio" name="limiter" value="STRENGTH"><span>Strength</span></label>
+      <label><input type="radio" name="limiter" value="TECHNIQUE"><span>Technique</span></label>
+    </fieldset>
+    <label class="note">Note <span class="optional">(optional)</span>
+      <textarea name="note" maxlength="500" rows="2"></textarea>
+    </label>
+    <p class="message form-message" role="status" hidden></p>
+    <button type="submit" class="save"></button>
+  </template>
+
+  <!-- Boulder questions (FR-12). -->
+  <template id="boulder-fields">
+    <fieldset class="choice">
+      <legend>Finished</legend>
+      <label><input type="radio" name="boulderFinished" value="true" required><span>Yes</span></label>
+      <label><input type="radio" name="boulderFinished" value="false"><span>No</span></label>
+    </fieldset>
+    <fieldset class="stepper">
+      <legend>Tries <span class="optional">(optional)</span></legend>
+      <button type="button" data-step="-1" aria-label="One try less">−</button>
+      <input type="number" name="tries" inputmode="numeric" min="1" step="1" aria-label="Tries">
+      <button type="button" data-step="1" aria-label="One try more">+</button>
+    </fieldset>
+    <fieldset class="choice">
+      <legend>Felt difficulty</legend>
+      <label><input type="radio" name="feltDifficulty" value="EASY" required><span>Easy</span></label>
+      <label><input type="radio" name="feltDifficulty" value="MODERATE"><span>Moderate</span></label>
+      <label><input type="radio" name="feltDifficulty" value="MAX_EFFORT"><span>100%</span></label>
+    </fieldset>
+    <label class="note">Note <span class="optional">(optional)</span>
+      <textarea name="note" maxlength="500" rows="2"></textarea>
+    </label>
+    <p class="message form-message" role="status" hidden></p>
+    <button type="submit" class="save"></button>
+  </template>
+
+  <template id="history-row">
+    <li class="attempt">
+      <div class="attempt-head">
+        <strong class="attempt-summary"></strong>
+        <span class="attempt-time"></span>
+      </div>
+      <span class="attempt-details"></span>
+      <p class="attempt-note" hidden></p>
+      <div class="attempt-actions">
+        <button type="button" class="edit">Edit</button>
+        <button type="button" class="delete">Delete</button>
+      </div>
+      <form class="attempt-form edit-form" hidden></form>
+      <p class="message row-message" role="status" hidden></p>
+    </li>
+  </template>
+
+  <script src="/js/app.js"></script>
+  <script src="/js/route.js"></script>
+</body>
+</html>

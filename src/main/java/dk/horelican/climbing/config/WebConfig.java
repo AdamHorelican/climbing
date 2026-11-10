@@ -11,6 +11,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
   {
     registry.addViewController("/login").setViewName("forward:/login.html");
     registry.addViewController("/admin").setViewName("forward:/admin.html");
+    // The route page reads the route id from the URL (/routes/42) in route.js.
+    registry.addViewController("/routes/{id}").setViewName("forward:/route.html");
   }
 
 }

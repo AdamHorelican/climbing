@@ -12,7 +12,7 @@ import java.util.UUID;
 public interface IdempotencyKeyRepository extends JpaRepository<IdempotencyKey, Long>
 {
 
-  Optional<IdempotencyKey> findByAdminIdAndIdempotencyKey(Long adminId, UUID idempotencyKey);
+  Optional<IdempotencyKey> findByUserIdAndIdempotencyKey(Long userId, UUID idempotencyKey);
 
   @Modifying @Query("delete from IdempotencyKey k where k.createdAt < :cutoff") void deleteCreatedBefore(Instant cutoff);
 

@@ -51,7 +51,7 @@ class IdempotencyServiceImplTest
 
   @Test void newKeyRunsCreateOnceAndRemembersTheRequest()
   {
-    when(idempotencyKeyRepository.findByAdminIdAndIdempotencyKey(ADMIN_ID, KEY)).thenReturn(Optional.empty());
+    when(idempotencyKeyRepository.findByUserIdAndIdempotencyKey(ADMIN_ID, KEY)).thenReturn(Optional.empty());
 
     IdempotentResult result = idempotencyService.execute("admin", KEY, IdempotentResource.ROUTE, "fp", create);
 
@@ -60,7 +60,7 @@ class IdempotencyServiceImplTest
     ArgumentCaptor<IdempotencyKey> saved = ArgumentCaptor.forClass(IdempotencyKey.class);
     verify(idempotencyKeyRepository).save(saved.capture());
     assertThat(saved.getValue().getIdempotencyKey()).isEqualTo(KEY);
-    assertThat(saved.getValue().getAdminId()).isEqualTo(ADMIN_ID);
+    assertThat(saved.getValue().getUserId()).isEqualTo(ADMIN_ID);
     assertThat(saved.getValue().getResourceType()).isEqualTo(IdempotentResource.ROUTE);
     assertThat(saved.getValue().getResourceId()).isEqualTo(42L);
     assertThat(saved.getValue().getRequestFingerprint()).isEqualTo("fp");
@@ -98,7 +98,7 @@ class IdempotencyServiceImplTest
 
   @Test void expiredKeysAreDeletedBeforeLookingUp()
   {
-    when(idempotencyKeyRepository.findByAdminIdAndIdempotencyKey(ADMIN_ID, KEY)).thenReturn(Optional.empty());
+    when(idempotencyKeyRepository.findByUserIdAndIdempotencyKey(ADMIN_ID, KEY)).thenReturn(Optional.empty());
     Instant before = Instant.now();
 
     idempotencyService.execute("admin", KEY, IdempotentResource.ROUTE, "fp", create);
@@ -110,7 +110,7 @@ class IdempotencyServiceImplTest
 
   private void givenStoredKey(IdempotentResource type, String fingerprint, Long resourceId)
   {
-    when(idempotencyKeyRepository.findByAdminIdAndIdempotencyKey(ADMIN_ID, KEY))
+    when(idempotencyKeyRepository.findByUserIdAndIdempotencyKey(ADMIN_ID, KEY))
         .thenReturn(Optional.of(new IdempotencyKey(KEY, ADMIN_ID, type, resourceId, fingerprint, 201)));
   }
 

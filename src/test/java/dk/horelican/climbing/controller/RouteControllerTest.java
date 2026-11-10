@@ -455,7 +455,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
   private void deleteRoutes()
   {
-    jdbcTemplate.update("DELETE FROM idempotency_key WHERE resource_type = 'ROUTE'");
+    jdbcTemplate.update("DELETE FROM attempt");
+    jdbcTemplate.update("DELETE FROM idempotency_key WHERE resource_type IN ('ROUTE', 'ATTEMPT')");
     jdbcTemplate.update("DELETE FROM route");
   }
 

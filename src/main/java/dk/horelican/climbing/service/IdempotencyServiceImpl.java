@@ -32,15 +32,15 @@ import java.util.function.Supplier;
   }
 
   // MANDATORY: must run inside the caller's transaction, otherwise the resource and its key could be committed apart.
-  @Override @Transactional(propagation = Propagation.MANDATORY) public IdempotentResult execute(String adminUsername,
+  @Override @Transactional(propagation = Propagation.MANDATORY) public IdempotentResult execute(String username,
       UUID idempotencyKey, IdempotentResource resourceType, String requestFingerprint, Supplier<Long> create)
   {
-    // Locking the admin's own row makes two requests from the same admin run one after the other. A double tap on
+    // Locking the user's own row makes two requests from the same user run one after the other. A double tap on
     // bad Wi-Fi then sees the first request's committed key instead of creating a second resource.
-    AppUser admin = appUserRepository.findByUsernameForUpdate(adminUsername).orElseThrow(UserNotFoundException::new);
+    AppUser user = appUserRepository.findByUsernameForUpdate(username).orElseThrow(UserNotFoundException::new);
     idempotencyKeyRepository.deleteCreatedBefore(Instant.now().minus(KEY_LIFETIME));
 
-    Optional<IdempotencyKey> earlier = idempotencyKeyRepository.findByAdminIdAndIdempotencyKey(admin.getId(),
+    Optional<IdempotencyKey> earlier = idempotencyKeyRepository.findByUserIdAndIdempotencyKey(user.getId(),
         idempotencyKey);
     if (earlier.isPresent())
     {
@@ -53,7 +53,7 @@ import java.util.function.Supplier;
 
     Long resourceId = create.get();
     int status = HttpStatus.CREATED.value();
-    idempotencyKeyRepository.save(new IdempotencyKey(idempotencyKey, admin.getId(), resourceType, resourceId,
+    idempotencyKeyRepository.save(new IdempotencyKey(idempotencyKey, user.getId(), resourceType, resourceId,
         requestFingerprint, status));
     return new IdempotentResult(resourceId, status, false);
   }

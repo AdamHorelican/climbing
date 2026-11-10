@@ -45,6 +45,9 @@ import static org.springframework.security.web.servlet.util.matcher.PathPatternR
             // Checked here, before the request reaches a controller: permission always wins over validation.
             // hasRole sees the CURRENT role from the database (CurrentUserFilter), not the one saved at login.
             .requestMatchers("/api/v1/users", "/api/v1/users/**", "/admin", "/admin.html").hasRole("ADMIN")
+            // Every climber logs their own attempts on a route (privacy is enforced in the attempt queries). This must
+            // come before the next rules, which make every other write under /api/v1/routes ADMIN only.
+            .requestMatchers("/api/v1/routes/*/attempts").authenticated()
             // Every logged-in user may read routes; any other method on routes is ADMIN only (deny by default).
             .requestMatchers(HttpMethod.GET, "/api/v1/routes", "/api/v1/routes/**").authenticated()
             .requestMatchers("/api/v1/routes", "/api/v1/routes/**").hasRole("ADMIN")
