@@ -21,4 +21,5 @@ Requirements: see `REQUIREMENTS.md`. Status: ⬜ todo · 🔄 in progress · ✅
 | 13 | **Redeploy and use it at the gym** | NFR-1, NFR-3 | ⬜ |
 
 ## Later phases (not MVP)
-JWT, CI/CD, backups, monitoring, public access without Tailscale.
+CI/CD, backups, monitoring, public access without Tailscale.
+Raise the password minimum before public access.

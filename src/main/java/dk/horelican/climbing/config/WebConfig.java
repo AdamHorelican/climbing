@@ -10,6 +10,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
   @Override public void addViewControllers(ViewControllerRegistry registry)
   {
     registry.addViewController("/login").setViewName("forward:/login.html");
+    registry.addViewController("/admin").setViewName("forward:/admin.html");
   }
 
 }

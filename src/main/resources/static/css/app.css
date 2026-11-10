@@ -67,3 +67,71 @@ main {
   margin: 0;
   color: #b00020;
 }
+
+h2 {
+  font-size: 1.1rem;
+  margin-top: 24px;
+}
+
+.message {
+  margin: 0;
+  color: #1b6e2a;
+}
+
+.message.error {
+  color: #b00020;
+}
+
+.user-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.user {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.user.inactive .user-name {
+  color: #777;
+  text-decoration: line-through;
+}
+
+.user-meta {
+  display: block;
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.password-form {
+  display: flex;
+  gap: 8px;
+}
+
+.password-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  font-size: 1rem;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+}
+
+.user button {
+  padding: 8px 12px;
+  font-size: 0.95rem;
+  border: 1px solid #1a5fb4;
+  border-radius: 4px;
+  background: #fff;
+  color: #1a5fb4;
+}
+
+.user button.deactivate {
+  align-self: flex-start;
+  border-color: #b00020;
+  color: #b00020;
+}

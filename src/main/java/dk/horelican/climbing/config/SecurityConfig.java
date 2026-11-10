@@ -4,7 +4,6 @@ import dk.horelican.climbing.service.UserService;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -13,7 +12,6 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.DelegatingAuthenticationEntryPoint;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
@@ -43,20 +41,25 @@ import static org.springframework.security.web.servlet.util.matcher.PathPatternR
                 pathPattern("/login.html"))).permitAll()
             // Error pages (e.g. 404 for a missing file) keep their real status instead of becoming a login redirect.
             .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+            // Checked here, before the request reaches a controller: permission always wins over validation.
+            // hasRole sees the CURRENT role from the database (CurrentUserFilter), not the one saved at login.
+            .requestMatchers("/api/v1/users", "/api/v1/users/**", "/admin", "/admin.html").hasRole("ADMIN")
             .requestMatchers("/login", "/api/v1/health", "/css/**").permitAll()
             .anyRequest().authenticated())
         .formLogin(form -> form
             .loginPage("/login")
             .defaultSuccessUrl("/", true)
             .failureHandler(loginFailureHandler()))
-        .exceptionHandling(ex -> ex.authenticationEntryPoint(authenticationEntryPoint()))
+        .exceptionHandling(ex -> ex
+            .authenticationEntryPoint(authenticationEntryPoint())
+            .accessDeniedHandler(ProblemDetailsSecurityHandlers.accessDeniedHandler(pathPattern("/api/**"))))
         // No saved requests: no session for anonymous visitors, and after login always go to the routes screen.
         .requestCache(cache -> cache.disable())
         .csrf(csrf -> csrf
             .csrfTokenRepository(csrfTokenRepository())
             .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
         .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
-        .addFilterBefore(new ActiveUserFilter(userService), AuthorizationFilter.class);
+        .addFilterBefore(new CurrentUserFilter(userService), AuthorizationFilter.class);
     return http.build();
   }
 
@@ -69,7 +72,7 @@ import static org.springframework.security.web.servlet.util.matcher.PathPatternR
     return handler;
   }
 
-  // API calls get a plain 401; pages are redirected to the login page.
+  // API calls get a 401 Problem Details body; pages are redirected to the login page.
   private AuthenticationEntryPoint authenticationEntryPoint()
   {
     LoginUrlAuthenticationEntryPoint loginPage = new LoginUrlAuthenticationEntryPoint("/login");
@@ -77,7 +80,7 @@ import static org.springframework.security.web.servlet.util.matcher.PathPatternR
     // the request would send the browser to http://. A relative URL keeps whatever scheme the browser used.
     loginPage.setFavorRelativeUris(true);
     return DelegatingAuthenticationEntryPoint.builder()
-        .addEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), pathPattern("/api/**"))
+        .addEntryPointFor(ProblemDetailsSecurityHandlers.unauthorizedEntryPoint(), pathPattern("/api/**"))
         .defaultEntryPoint(loginPage)
         .build();
   }

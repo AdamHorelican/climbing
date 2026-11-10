@@ -45,6 +45,11 @@ import java.time.Instant;
     this.active = false;
   }
 
+  public void changePasswordHash(String passwordHash)
+  {
+    this.passwordHash = passwordHash;
+  }
+
   public Long getId()
   {
     return id;
