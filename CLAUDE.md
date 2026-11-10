@@ -36,6 +36,8 @@ Monolith. Base package `dk.horelican.climbing`, sub-packages:
 - Grades are ordered: every grade has a numeric rank. Lead and boulder grades are separate scales.
 
 ## Security and privacy
+- Never build SQL by concatenating strings; always use parameters.
+- Never log or return passwords or password hashes.
 - A climber must never read, change or delete another climber's data. Scope every attempt query to the current user in the service/repository layer, not only in the UI.
 - Secrets only from environment variables. Never hardcode passwords, never commit `.env`.
 - Do not add Spring Security or authentication unless the task asks for it.

@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
@@ -16,7 +18,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@Import(TestcontainersConfiguration.class) @SpringBootTest @AutoConfigureMockMvc class GradeControllerTest
+// Logged in as the real test admin from the database (not a mock user), so ActiveUserFilter accepts the session.
+@Import(TestcontainersConfiguration.class) @SpringBootTest @AutoConfigureMockMvc @WithUserDetails("test-admin")
+class GradeControllerTest
 {
 
   private static final List<String> LEAD_LABELS = List.of("4a", "4a+", "4b", "4b+", "4c", "4c+", "5a", "5a+", "5b",
@@ -59,6 +63,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
   @Test void unknownDisciplineReturns400() throws Exception
   {
     mockMvc.perform(get("/api/v1/grades").param("discipline", "SKIING")).andExpect(status().isBadRequest());
+  }
+
+  @Test @WithAnonymousUser void withoutLoginReturns401() throws Exception
+  {
+    mockMvc.perform(get("/api/v1/grades").param("discipline", "LEAD")).andExpect(status().isUnauthorized());
   }
 
 }

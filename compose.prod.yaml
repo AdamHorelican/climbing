@@ -29,6 +29,9 @@ services:
       DB_HOST: db
       DB_PORT: "5432"
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+      # Only used to create the first admin; ignored once an admin exists.
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?ADMIN_USERNAME must be set in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD must be set in .env}
     depends_on:
       db:
         condition: service_healthy

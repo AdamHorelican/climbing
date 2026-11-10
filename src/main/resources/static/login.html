@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in – Climbing Logbook</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header>
+    <h1>Climbing Logbook</h1>
+  </header>
+  <main>
+    <form id="login-form" class="form" method="post" action="/login">
+      <label>Username
+        <input name="username" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+      </label>
+      <label>Password
+        <input name="password" type="password" required autocomplete="current-password">
+      </label>
+      <input type="hidden" name="_csrf" id="csrf">
+      <p id="login-error" class="error" role="alert" hidden>Invalid username or password</p>
+      <button type="submit">Log in</button>
+    </form>
+  </main>
+  <script>
+    // Spring Security redirects back to /login?error for every failed login.
+    if (new URLSearchParams(location.search).has('error')) {
+      document.getElementById('login-error').hidden = false;
+    }
+    // The page is static, so the CSRF token is copied from the XSRF-TOKEN cookie just before sending.
+    document.getElementById('login-form').addEventListener('submit', function () {
+      var match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
+      document.getElementById('csrf').value = match ? decodeURIComponent(match[1]) : '';
+    });
+  </script>
+</body>
+</html>
