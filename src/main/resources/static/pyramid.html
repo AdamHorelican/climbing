@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pyramid – Climbing Logbook</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header>
+    <h1>Climbing Logbook</h1>
+  </header>
+  <nav>
+    <a href="/">Routes</a>
+    <a href="/history">History</a>
+    <a href="/pyramid" aria-current="page">Pyramid</a>
+    <a href="/admin" id="nav-admin" hidden>Users</a>
+  </nav>
+  <main>
+    <div class="toggle" role="group" aria-label="Discipline">
+      <button type="button" data-discipline="LEAD" aria-pressed="true">Lead</button>
+      <button type="button" data-discipline="BOULDER" aria-pressed="false">Boulder</button>
+    </div>
+    <p class="hint">Successful attempts per grade, hardest at the top. Every send counts.</p>
+    <p id="pyramid-message" class="message" role="status" hidden></p>
+    <ol id="pyramid" class="pyramid"></ol>
+  </main>
+
+  <!-- Label | bar | count. The label is always text, so the bar colour is never the only information. -->
+  <template id="pyramid-row">
+    <li class="pyramid-row">
+      <span class="pyramid-label"></span>
+      <span class="bar-track" aria-hidden="true"><span class="bar-fill"></span></span>
+      <span class="pyramid-count"></span>
+    </li>
+  </template>
+
+  <script src="/js/app.js"></script>
+  <script src="/js/pyramid.js"></script>
+</body>
+</html>

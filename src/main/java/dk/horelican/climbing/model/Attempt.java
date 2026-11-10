@@ -11,6 +11,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.Generated;
+import org.hibernate.generator.EventType;
 
 import java.time.Instant;
 
@@ -48,6 +50,11 @@ import java.time.Instant;
   @Enumerated(EnumType.STRING) @Column(nullable = false) private FeltDifficulty feltDifficulty;
 
   private String note;
+
+  // Computed by the database (V10), the single definition of "successful". Read-only here; @Generated makes
+  // Hibernate read it back after an insert or an answer change, so it is never stale within a transaction.
+  @Column(insertable = false, updatable = false) @Generated(event = {EventType.INSERT, EventType.UPDATE})
+  private boolean successful;
 
   protected Attempt()
   {
@@ -139,6 +146,11 @@ import java.time.Instant;
   public String getNote()
   {
     return note;
+  }
+
+  public boolean isSuccessful()
+  {
+    return successful;
   }
 
 }

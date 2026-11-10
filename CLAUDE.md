@@ -57,3 +57,17 @@ Monolith. Base package `dk.horelican.climbing`, sub-packages:
     - the 2–3 most important design decisions and *why* you made them (including alternatives you rejected)
     - anything you were unsure about, or that I should check carefully in review
     - how to verify the result
+
+
+## Frontend rules
+- Mobile-first, designed for 360px width; no horizontal scrolling.
+- Bottom tab bar navigation: Routes, History, Pyramid (+ Users for ADMIN).
+- Tap targets at least 44×44 px; form choices as large segmented
+  buttons, not small radio circles.
+- Colour is never the only signal: hold colours = swatch + text label.
+- Text contrast meets WCAG AA; visible focus styles.
+- Every screen handles loading, empty and error states explicitly.
+- One shared stylesheet with design tokens (CSS custom properties for
+  colours, spacing, font sizes); no hard-coded values in components.
+- System font stack, no web fonts, no images, no frameworks, no build step.
+- No decorative gradients or emoji icons.
