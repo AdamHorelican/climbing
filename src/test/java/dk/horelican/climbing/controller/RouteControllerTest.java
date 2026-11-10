@@ -39,6 +39,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -153,6 +154,68 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     mockMvc.perform(get("/api/v1/routes/999999999").with(admin())).andExpect(problem(404));
     update(999999999L, body("LEAD", "RED", lead6a)).andExpect(problem(404));
     archive(999999999L).andExpect(problem(404));
+  }
+
+  // ---------- no two identical active routes ----------
+
+  private static final String DUPLICATE = "An identical active route already exists";
+
+  @Test void creatingAnIdenticalActiveRouteReturns409() throws Exception
+  {
+    createRoute(UUID.randomUUID(), "LEAD", "RED", lead6a).andExpect(status().isCreated());
+
+    createRoute(UUID.randomUUID(), "LEAD", "RED", lead6a)
+        .andExpect(problem(409))
+        .andExpect(jsonPath("$.detail").value(DUPLICATE));
+
+    assertThat(routeCount()).isEqualTo(1);
+    // Differing in just one field is a different route.
+    createRoute(UUID.randomUUID(), "LEAD", "BLUE", lead6a).andExpect(status().isCreated());
+    createRoute(UUID.randomUUID(), "LEAD", "RED", lead6b).andExpect(status().isCreated());
+  }
+
+  @Test void editingIntoAnIdenticalActiveRouteReturns409() throws Exception
+  {
+    createRoute(UUID.randomUUID(), "LEAD", "RED", lead6a).andExpect(status().isCreated());
+    long blue = id(createRoute(UUID.randomUUID(), "LEAD", "BLUE", lead6a).andReturn());
+
+    update(blue, body("LEAD", "RED", lead6a))
+        .andExpect(problem(409))
+        .andExpect(jsonPath("$.detail").value(DUPLICATE));
+
+    mockMvc.perform(get("/api/v1/routes/" + blue).with(admin())).andExpect(jsonPath("$.holdColour").value("BLUE"));
+  }
+
+  @Test void savingARouteWithoutChangesIsNotADuplicateOfItself() throws Exception
+  {
+    long id = id(createRoute(UUID.randomUUID(), "LEAD", "RED", lead6a).andReturn());
+
+    update(id, body("LEAD", "RED", lead6a)).andExpect(status().isOk());
+  }
+
+  @Test void afterArchivingTheSameRouteCanBeCreatedAgain() throws Exception
+  {
+    long old = id(createRoute(UUID.randomUUID(), "LEAD", "RED", lead6a).andReturn());
+    archive(old).andExpect(status().isNoContent());
+
+    long renewed = id(createRoute(UUID.randomUUID(), "LEAD", "RED", lead6a)
+        .andExpect(status().isCreated()).andReturn());
+
+    assertThat(renewed).isNotEqualTo(old);
+    assertThat(listIds(get("/api/v1/routes"))).containsExactly(renewed);
+  }
+
+  @Test void idempotencyRetryReturnsTheOriginal201NotA409() throws Exception
+  {
+    UUID key = UUID.randomUUID();
+    MvcResult first = createRoute(key, "LEAD", "RED", lead6a).andExpect(status().isCreated()).andReturn();
+
+    // The route now exists, but a retry of the same request is recognised by its key before the duplicate check.
+    createRoute(key, "LEAD", "RED", lead6a)
+        .andExpect(status().isCreated())
+        .andExpect(header().string("Location", first.getResponse().getHeader("Location")));
+
+    assertThat(routeCount()).isEqualTo(1);
   }
 
   // ---------- grade must fit the discipline ----------

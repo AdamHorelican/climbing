@@ -1,6 +1,7 @@
 package dk.horelican.climbing.controller;
 
 import dk.horelican.climbing.service.CannotDeactivateSelfException;
+import dk.horelican.climbing.service.DuplicateRouteException;
 import dk.horelican.climbing.service.IdempotencyKeyReusedException;
 import dk.horelican.climbing.service.InvalidGradeException;
 import dk.horelican.climbing.service.RouteArchivedException;
@@ -36,7 +37,8 @@ import java.util.stream.Collectors;
     return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
   }
 
-  @ExceptionHandler({UsernameTakenException.class, CannotDeactivateSelfException.class, RouteArchivedException.class})
+  @ExceptionHandler({UsernameTakenException.class, CannotDeactivateSelfException.class, RouteArchivedException.class,
+      DuplicateRouteException.class})
   ProblemDetail conflict(RuntimeException e)
   {
     return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());

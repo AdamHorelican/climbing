@@ -20,15 +20,17 @@ public interface RouteService
   Route findById(Long id);
 
   /**
-   * Creates a route, idempotent per admin and key (see IdempotencyService). Throws InvalidGradeException if the grade
-   * is unknown or belongs to another discipline.
+   * Creates a route, idempotent per admin and key (see IdempotencyService): a retry returns the original route, it is
+   * never reported as a duplicate. Throws InvalidGradeException if the grade is unknown or belongs to another
+   * discipline, DuplicateRouteException if an identical active route exists.
    */
   CreateResult<Route> create(String adminUsername, UUID idempotencyKey, Discipline discipline, HoldColour holdColour,
       Long gradeId);
 
   /**
    * Changes all fields, including the grade. Throws RouteNotFoundException, RouteArchivedException for an archived
-   * route, or InvalidGradeException, checked in that order.
+   * route, InvalidGradeException, or DuplicateRouteException if another active route has the new values, checked in
+   * that order.
    */
   Route update(Long id, Discipline discipline, HoldColour holdColour, Long gradeId);
 

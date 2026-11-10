@@ -7,10 +7,13 @@ import dk.horelican.climbing.model.IdempotentResource;
 import dk.horelican.climbing.model.Route;
 import dk.horelican.climbing.repository.GradeRepository;
 import dk.horelican.climbing.repository.RouteRepository;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.BeanUtils;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,7 +49,7 @@ class RouteServiceImplTest
   {
     givenGrades();
     givenIdempotencyServiceRunsCreate();
-    when(routeRepository.save(any(Route.class))).thenAnswer(call -> withId(call.getArgument(0), 5L));
+    when(routeRepository.saveAndFlush(any(Route.class))).thenAnswer(call -> withId(call.getArgument(0), 5L));
     when(routeRepository.findWithGradeById(5L))
         .thenReturn(Optional.of(withId(new Route(Discipline.LEAD, HoldColour.RED, lead6a), 5L)));
     UUID key = UUID.randomUUID();
@@ -66,7 +69,7 @@ class RouteServiceImplTest
 
     assertThatThrownBy(() -> routeService.create("admin", UUID.randomUUID(), Discipline.LEAD, HoldColour.RED,
         BOULDER_GREEN)).isInstanceOf(InvalidGradeException.class);
-    verify(routeRepository, never()).save(any());
+    verify(routeRepository, never()).saveAndFlush(any());
   }
 
   @Test void createWithUnknownGradeFails()
@@ -76,7 +79,7 @@ class RouteServiceImplTest
 
     assertThatThrownBy(() -> routeService.create("admin", UUID.randomUUID(), Discipline.LEAD, HoldColour.RED, 999L))
         .isInstanceOf(InvalidGradeException.class);
-    verify(routeRepository, never()).save(any());
+    verify(routeRepository, never()).saveAndFlush(any());
   }
 
   // --- update ---
@@ -119,6 +122,59 @@ class RouteServiceImplTest
 
     assertThatThrownBy(() -> routeService.update(99L, Discipline.LEAD, HoldColour.RED, LEAD_6A))
         .isInstanceOf(RouteNotFoundException.class);
+  }
+
+  // --- no two identical active routes ---
+
+  @Test void createIdenticalToActiveRouteFails()
+  {
+    givenGrades();
+    givenIdempotencyServiceRunsCreate();
+    when(routeRepository.existsActiveIdentical(Discipline.LEAD, HoldColour.RED, LEAD_6A, null)).thenReturn(true);
+
+    assertThatThrownBy(() -> routeService.create("admin", UUID.randomUUID(), Discipline.LEAD, HoldColour.RED,
+        LEAD_6A)).isInstanceOf(DuplicateRouteException.class).hasMessage("An identical active route already exists");
+    verify(routeRepository, never()).saveAndFlush(any());
+  }
+
+  @Test void updateChecksDuplicatesExcludingTheRouteItself()
+  {
+    givenGrades();
+    Route route = givenRoute(new Route(Discipline.LEAD, HoldColour.RED, lead6a));
+    when(routeRepository.existsActiveIdentical(Discipline.LEAD, HoldColour.BLUE, LEAD_6A, route.getId()))
+        .thenReturn(true);
+
+    assertThatThrownBy(() -> routeService.update(route.getId(), Discipline.LEAD, HoldColour.BLUE, LEAD_6A))
+        .isInstanceOf(DuplicateRouteException.class);
+    assertThat(route.getHoldColour()).isEqualTo(HoldColour.RED);
+  }
+
+  @Test void uniqueIndexViolationFromTheDatabaseBecomesDuplicateRoute()
+  {
+    // The service check passed (a parallel request inserted the same route a moment later), but the index fires.
+    givenGrades();
+    givenIdempotencyServiceRunsCreate();
+    when(routeRepository.saveAndFlush(any(Route.class))).thenThrow(violation("uq_route_active_identity"));
+
+    assertThatThrownBy(() -> routeService.create("admin", UUID.randomUUID(), Discipline.LEAD, HoldColour.RED,
+        LEAD_6A)).isInstanceOf(DuplicateRouteException.class);
+  }
+
+  @Test void otherDatabaseViolationsAreNotReportedAsDuplicates()
+  {
+    givenGrades();
+    givenIdempotencyServiceRunsCreate();
+    when(routeRepository.saveAndFlush(any(Route.class))).thenThrow(violation("fk_route_grade_discipline"));
+
+    assertThatThrownBy(() -> routeService.create("admin", UUID.randomUUID(), Discipline.LEAD, HoldColour.RED,
+        LEAD_6A)).isInstanceOf(DataIntegrityViolationException.class);
+  }
+
+  // Shaped like what Spring + Hibernate throw for a PostgreSQL constraint violation.
+  private static DataIntegrityViolationException violation(String constraintName)
+  {
+    return new DataIntegrityViolationException("could not execute statement",
+        new ConstraintViolationException("duplicate key", new SQLException("23505"), constraintName));
   }
 
   // --- archive ---

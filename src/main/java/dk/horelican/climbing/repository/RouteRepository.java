@@ -24,6 +24,11 @@ public interface RouteRepository extends JpaRepository<Route, Long>
       + " order by r.createdAt desc, r.id desc")
   List<Route> findActive(Discipline discipline, Long gradeId, HoldColour holdColour);
 
+  /** Is there an active route with these values, other than the route with excludedId (null: exclude none)? */
+  @Query("select count(r) > 0 from Route r where r.archived = false and r.discipline = :discipline"
+      + " and r.holdColour = :holdColour and r.grade.id = :gradeId and (:excludedId is null or r.id <> :excludedId)")
+  boolean existsActiveIdentical(Discipline discipline, HoldColour holdColour, Long gradeId, Long excludedId);
+
   /** Also finds archived routes. */
   @EntityGraph(attributePaths = "grade") Optional<Route> findWithGradeById(Long id);
 
