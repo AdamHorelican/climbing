@@ -1,0 +1,45 @@
+-- Grades are reference data: identical in every environment. Changes go in a new migration.
+-- Ranks use steps of 10 so a grade can be added in between later without renumbering.
+CREATE TABLE grade (
+    id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    discipline TEXT NOT NULL CONSTRAINT ck_grade_discipline CHECK (discipline IN ('LEAD', 'BOULDER')),
+    label      TEXT NOT NULL,
+    rank       INT  NOT NULL,
+    CONSTRAINT uq_grade_discipline_label UNIQUE (discipline, label),
+    CONSTRAINT uq_grade_discipline_rank UNIQUE (discipline, rank)
+);
+
+INSERT INTO grade (discipline, label, rank) VALUES
+    ('LEAD', '4a', 40),
+    ('LEAD', '4a+', 50),
+    ('LEAD', '4b', 60),
+    ('LEAD', '4b+', 70),
+    ('LEAD', '4c', 80),
+    ('LEAD', '4c+', 90),
+    ('LEAD', '5a', 100),
+    ('LEAD', '5a+', 110),
+    ('LEAD', '5b', 120),
+    ('LEAD', '5b+', 130),
+    ('LEAD', '5c', 140),
+    ('LEAD', '5c+', 150),
+    ('LEAD', '6a', 160),
+    ('LEAD', '6a+', 170),
+    ('LEAD', '6b', 180),
+    ('LEAD', '6b+', 190),
+    ('LEAD', '6c', 200),
+    ('LEAD', '6c+', 210),
+    ('LEAD', '7a', 220),
+    ('LEAD', '7a+', 230),
+    ('LEAD', '7b', 240),
+    ('LEAD', '7b+', 250),
+    ('LEAD', '7c', 260),
+    ('LEAD', '7c+', 270),
+    ('LEAD', '8a', 280),
+    ('LEAD', '8a+', 290),
+    ('LEAD', '8b', 300),
+    ('BOULDER', 'green', 10),
+    ('BOULDER', 'yellow', 20),
+    ('BOULDER', 'blue', 30),
+    ('BOULDER', 'purple', 40),
+    ('BOULDER', 'red', 50),
+    ('BOULDER', 'black', 60);

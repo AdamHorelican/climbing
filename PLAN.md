@@ -6,8 +6,8 @@ Requirements: see `REQUIREMENTS.md`. Status: ⬜ todo · 🔄 in progress · ✅
 
 | # | Task | Requirements | Status |
 |---|---|---|---|
-| 1 | **Walking skeleton:** app starts, connects to PostgreSQL, Flyway runs, `GET /api/v1/health` returns OK, a minimal start page, one passing Testcontainers test | – | ⬜ |
-| 2 | **First deploy to the Pi:** Dockerfile (ARM64), production Compose (app on `127.0.0.1:8080`, database without ports), `.env` on the Pi, reachable through Tailscale | NFR-8, NFR-9 | ⬜ |
+| 1 | **Walking skeleton:** app starts, connects to PostgreSQL, Flyway runs, `GET /api/v1/health` returns OK, a minimal start page, one passing Testcontainers test | – | ✅ |
+| 2 | **First deploy to the Pi:** Dockerfile (ARM64), production Compose (app on `127.0.0.1:8080`, database without ports), `.env` on the Pi, reachable through Tailscale | NFR-8, NFR-9 | ✅ |
 | 3 | **Grades:** lead and boulder scales with rank, seeded by a migration; read-only API | Glossary | ⬜ |
 | 4 | **Users and login:** users with role ADMIN or MEMBER; the admin account is created at startup from env vars (password hashed); login page; stay logged in for 30 days | FR-2, NFR-7 | ⬜ |
 | 5 | **Admin: manage users:** create a member with an initial password, deactivate a member (deactivated users cannot log in) | FR-1, FR-3 | ⬜ |

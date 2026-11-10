@@ -29,6 +29,7 @@ Monolith. Base package `dk.horelican.climbing`, sub-packages:
 - Compare objects with `.equals()`, never `==` (e.g. `Long` ids).
 
 ## Database
+- Enums are stored as text (@Enumerated(EnumType.STRING)), never as numbers.
 - The schema changes ONLY through Flyway migrations in `src/main/resources/db/migration` (`V1__description.sql`, `V2__…`). Never edit a migration that already exists; add a new one.
 - `spring.jpa.hibernate.ddl-auto=validate`: Hibernate must never create or change tables.
 - Table and column names in `snake_case`.
