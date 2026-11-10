@@ -1,0 +1,39 @@
+# Production setup for the Raspberry Pi: sudo docker compose -f compose.prod.yaml up -d --build
+# Own project name, so it never touches the dev database from compose.yaml.
+name: climbing-prod
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: climb
+      POSTGRES_DB: climbing
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    # No ports: the database is only reachable from the app over the Compose network.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U climb -d climbing"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    mem_limit: 256m
+    restart: unless-stopped
+
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 512m
+    restart: unless-stopped
+
+volumes:
+  dbdata:
