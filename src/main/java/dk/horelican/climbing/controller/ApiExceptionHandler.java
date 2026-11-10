@@ -5,6 +5,7 @@ import dk.horelican.climbing.service.CannotDeactivateSelfException;
 import dk.horelican.climbing.service.DuplicateRouteException;
 import dk.horelican.climbing.service.IdempotencyKeyReusedException;
 import dk.horelican.climbing.service.InvalidAttemptException;
+import dk.horelican.climbing.service.InvalidCursorException;
 import dk.horelican.climbing.service.InvalidGradeException;
 import dk.horelican.climbing.service.RouteArchivedException;
 import dk.horelican.climbing.service.RouteHasAttemptsException;
@@ -47,8 +48,8 @@ import java.util.stream.Collectors;
     return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
   }
 
-  @ExceptionHandler({InvalidGradeException.class, InvalidAttemptException.class}) ProblemDetail badRequest(
-      RuntimeException e)
+  @ExceptionHandler({InvalidGradeException.class, InvalidAttemptException.class, InvalidCursorException.class})
+  ProblemDetail badRequest(RuntimeException e)
   {
     return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
   }

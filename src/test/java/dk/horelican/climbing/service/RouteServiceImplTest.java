@@ -1,12 +1,16 @@
 package dk.horelican.climbing.service;
 
+import dk.horelican.climbing.model.AppUser;
 import dk.horelican.climbing.model.Discipline;
 import dk.horelican.climbing.model.Grade;
 import dk.horelican.climbing.model.HoldColour;
 import dk.horelican.climbing.model.IdempotentResource;
+import dk.horelican.climbing.model.Role;
 import dk.horelican.climbing.model.Route;
+import dk.horelican.climbing.model.RouteStatus;
 import dk.horelican.climbing.repository.AttemptRepository;
 import dk.horelican.climbing.repository.GradeRepository;
+import dk.horelican.climbing.repository.RouteProgress;
 import dk.horelican.climbing.repository.RouteRepository;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
@@ -19,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -26,6 +31,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -39,8 +45,9 @@ class RouteServiceImplTest
   private final GradeRepository gradeRepository = mock(GradeRepository.class);
   private final IdempotencyService idempotencyService = mock(IdempotencyService.class);
   private final AttemptRepository attemptRepository = mock(AttemptRepository.class);
+  private final UserService userService = mock(UserService.class);
   private final RouteServiceImpl routeService = new RouteServiceImpl(routeRepository, gradeRepository,
-      attemptRepository, idempotencyService);
+      attemptRepository, idempotencyService, userService);
 
   private final Grade lead6a = grade(LEAD_6A, Discipline.LEAD, "6a");
   private final Grade boulderGreen = grade(BOULDER_GREEN, Discipline.BOULDER, "green");
@@ -224,7 +231,7 @@ class RouteServiceImplTest
   {
     givenGrades();
 
-    assertThatThrownBy(() -> routeService.findActive(Discipline.LEAD, BOULDER_GREEN, null))
+    assertThatThrownBy(() -> routeService.findActive("anna", Discipline.LEAD, BOULDER_GREEN, null, null))
         .isInstanceOf(InvalidGradeException.class);
     verify(routeRepository, never()).findActive(any(), any(), any());
   }
@@ -233,18 +240,102 @@ class RouteServiceImplTest
   {
     givenGrades();
 
-    assertThatThrownBy(() -> routeService.findActive(null, 999L, null)).isInstanceOf(InvalidGradeException.class);
+    assertThatThrownBy(() -> routeService.findActive("anna", null, 999L, null, null))
+        .isInstanceOf(InvalidGradeException.class);
   }
 
   @Test void findActiveWithGradeButNoDisciplineIsAllowed()
   {
     givenGrades();
+    givenAnna();
     when(routeRepository.findActive(null, BOULDER_GREEN, null)).thenReturn(List.of());
 
-    assertThat(routeService.findActive(null, BOULDER_GREEN, null)).isEmpty();
+    assertThat(routeService.findActive("anna", null, BOULDER_GREEN, null, null)).isEmpty();
+  }
+
+  // --- my status on each route ---
+
+  @Test void noProgressRowMeansNotTried()
+  {
+    assertThat(RouteServiceImpl.statusOf(null)).isEqualTo(RouteStatus.NOT_TRIED);
+  }
+
+  @Test void progressWithoutSuccessMeansTried()
+  {
+    assertThat(RouteServiceImpl.statusOf(0)).isEqualTo(RouteStatus.TRIED);
+  }
+
+  @Test void progressWithSuccessMeansFinished()
+  {
+    assertThat(RouteServiceImpl.statusOf(1)).isEqualTo(RouteStatus.FINISHED);
+  }
+
+  @Test void findActiveGivesEveryRouteItsStatusFromTheCurrentUsersProgress()
+  {
+    givenAnna();
+    Route notTried = withId(new Route(Discipline.LEAD, HoldColour.RED, lead6a), 1L);
+    Route tried = withId(new Route(Discipline.LEAD, HoldColour.BLUE, lead6a), 2L);
+    Route finished = withId(new Route(Discipline.BOULDER, HoldColour.RED, boulderGreen), 3L);
+    when(routeRepository.findActive(null, null, null)).thenReturn(List.of(notTried, tried, finished));
+    when(attemptRepository.findProgressByUserId(ANNA)).thenReturn(List.of(progress(2L, 0), progress(3L, 1)));
+
+    assertThat(routeService.findActive("anna", null, null, null, null)).containsExactly(
+        new RouteWithStatus(notTried, RouteStatus.NOT_TRIED),
+        new RouteWithStatus(tried, RouteStatus.TRIED),
+        new RouteWithStatus(finished, RouteStatus.FINISHED));
+  }
+
+  @Test void findActiveKeepsOnlyRoutesWithTheRequestedStatus()
+  {
+    givenAnna();
+    Route notTried = withId(new Route(Discipline.LEAD, HoldColour.RED, lead6a), 1L);
+    Route tried = withId(new Route(Discipline.LEAD, HoldColour.BLUE, lead6a), 2L);
+    when(routeRepository.findActive(null, null, null)).thenReturn(List.of(notTried, tried));
+    when(attemptRepository.findProgressByUserId(ANNA)).thenReturn(List.of(progress(2L, 0)));
+
+    assertThat(routeService.findActive("anna", null, null, null, RouteStatus.NOT_TRIED))
+        .containsExactly(new RouteWithStatus(notTried, RouteStatus.NOT_TRIED));
+  }
+
+  @Test void statusesOfManyRoutesComeFromOneProgressQuery()
+  {
+    givenAnna();
+    List<Route> routes = IntStream.rangeClosed(1, 30)
+        .mapToObj(id -> withId(new Route(Discipline.LEAD, HoldColour.RED, lead6a), (long) id))
+        .toList();
+    when(routeRepository.findActive(null, null, null)).thenReturn(routes);
+    when(attemptRepository.findProgressByUserId(ANNA)).thenReturn(List.of());
+
+    assertThat(routeService.findActive("anna", null, null, null, null)).hasSize(30);
+    verify(attemptRepository, times(1)).findProgressByUserId(ANNA);
   }
 
   // --- helpers ---
+
+  private static final Long ANNA = 1L;
+
+  private void givenAnna()
+  {
+    AppUser anna = new AppUser("anna", "hash", Role.MEMBER);
+    ReflectionTestUtils.setField(anna, "id", ANNA);
+    when(userService.findByUsername("anna")).thenReturn(anna);
+  }
+
+  private static RouteProgress progress(Long routeId, Integer finished)
+  {
+    return new RouteProgress()
+    {
+      @Override public Long getRouteId()
+      {
+        return routeId;
+      }
+
+      @Override public Integer getFinished()
+      {
+        return finished;
+      }
+    };
+  }
 
   private void givenGrades()
   {

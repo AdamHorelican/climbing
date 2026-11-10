@@ -4,6 +4,7 @@ import dk.horelican.climbing.model.Attempt;
 import dk.horelican.climbing.model.IdempotentResource;
 import dk.horelican.climbing.model.Route;
 import dk.horelican.climbing.repository.AttemptRepository;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,6 +61,28 @@ import java.util.UUID;
     routeService.findById(routeId); // 404 for an unknown route; archived routes are fine
     Long userId = userService.findByUsername(username).getId();
     return attemptRepository.findByUserIdAndRouteIdOrderByAttemptedAtDescIdDesc(userId, routeId);
+  }
+
+  @Override @Transactional(readOnly = true) public HistoryPage history(String username, int limit, String cursor)
+  {
+    HistoryCursor after = cursor == null ? null : HistoryCursor.decode(cursor);
+    Long userId = userService.findByUsername(username).getId();
+    // One extra row tells whether there is a next page, without a separate count query.
+    Limit oneMore = Limit.of(limit + 1);
+    List<Attempt> found = after == null
+        ? attemptRepository.findHistory(userId, oneMore)
+        : attemptRepository.findHistoryAfter(userId, after.attemptedAt(), after.id(), oneMore);
+    List<Attempt> page = found.size() > limit ? found.subList(0, limit) : found;
+    String nextCursor = null;
+    if (found.size() > limit)
+    {
+      Attempt last = page.getLast();
+      nextCursor = new HistoryCursor(last.getAttemptedAt(), last.getId()).encode();
+    }
+    List<HistoryEntry> items = page.stream()
+        .map(attempt -> new HistoryEntry(attempt, SessionDates.of(attempt.getAttemptedAt())))
+        .toList();
+    return new HistoryPage(items, nextCursor);
   }
 
   // Also allowed on archived routes: it is the climber's own history (e.g. fixing a note later).

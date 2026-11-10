@@ -3,6 +3,7 @@ package dk.horelican.climbing.service;
 import dk.horelican.climbing.model.Discipline;
 import dk.horelican.climbing.model.HoldColour;
 import dk.horelican.climbing.model.Route;
+import dk.horelican.climbing.model.RouteStatus;
 
 import java.util.List;
 import java.util.UUID;
@@ -11,10 +12,11 @@ public interface RouteService
 {
 
   /**
-   * Active routes, newest first. Every filter is optional (null = any). Throws InvalidGradeException if gradeId is
-   * unknown or does not belong to the given discipline.
+   * Active routes, newest first, each with the given user's status on it. Every filter is optional (null = any).
+   * Throws InvalidGradeException if gradeId is unknown or does not belong to the given discipline.
    */
-  List<Route> findActive(Discipline discipline, Long gradeId, HoldColour holdColour);
+  List<RouteWithStatus> findActive(String username, Discipline discipline, Long gradeId, HoldColour holdColour,
+      RouteStatus myStatus);
 
   /** Also returns archived routes. Throws RouteNotFoundException if there is no such route. */
   Route findById(Long id);

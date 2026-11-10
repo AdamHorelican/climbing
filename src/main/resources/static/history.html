@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>History – Climbing Logbook</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header>
+    <h1>Climbing Logbook</h1>
+  </header>
+  <nav>
+    <a href="/">Routes</a>
+    <a href="/history" aria-current="page">History</a>
+    <!-- Placeholder link: the screen is built in a later task. -->
+    <a href="#">Pyramid</a>
+    <a href="/admin" id="nav-admin" hidden>Users</a>
+  </nav>
+  <main>
+    <!-- One <section class="session"> per day, newest first (filled by history.js). -->
+    <div id="sessions"></div>
+    <p id="history-message" class="message" role="status" hidden></p>
+    <button type="button" id="load-more" class="load-more" hidden>Load more</button>
+  </main>
+
+  <template id="session-group">
+    <section class="session">
+      <h2></h2>
+      <ul class="session-list"></ul>
+    </section>
+  </template>
+
+  <!-- Tapping an attempt opens its route page (editing happens there). -->
+  <template id="session-item">
+    <li class="session-item">
+      <a>
+        <span class="swatch" aria-hidden="true"></span>
+        <span class="route-grade"></span>
+        <span class="item-text">
+          <span class="item-summary"></span>
+          <span class="route-meta"></span>
+        </span>
+        <span class="item-time"></span>
+      </a>
+    </li>
+  </template>
+
+  <script src="/js/app.js"></script>
+  <script src="/js/history.js"></script>
+</body>
+</html>

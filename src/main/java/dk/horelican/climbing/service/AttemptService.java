@@ -25,6 +25,12 @@ public interface AttemptService
   /** The user's attempts on a route (also archived), newest first. Throws RouteNotFoundException. */
   List<Attempt> historyOnRoute(String username, Long routeId);
 
+  /**
+   * All the user's attempts on all routes (archived too), newest first, one page at a time. cursor is null for the
+   * first page, otherwise the nextCursor of the previous page. Throws InvalidCursorException for a bad cursor.
+   */
+  HistoryPage history(String username, int limit, String cursor);
+
   /** Changes the answers only. Throws AttemptNotFoundException or InvalidAttemptException. */
   Attempt update(String username, Long attemptId, AttemptAnswers answers);
 

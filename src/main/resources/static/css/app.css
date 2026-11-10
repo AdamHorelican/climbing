@@ -144,7 +144,7 @@ nav a[aria-current="page"] {
 
 .filters {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin: 16px 0;
 }
@@ -465,4 +465,79 @@ a.route-main {
 .attempt-actions button.delete {
   border-color: #b00020;
   color: #b00020;
+}
+
+/* My status on a route (route list) */
+
+.route-main .status {
+  margin-left: auto;
+  flex: none;
+}
+
+.status-not_tried {
+  background: #eee;
+  color: #555;
+}
+
+.status-tried {
+  background: #fff3cd;
+  color: #7a5b00;
+}
+
+.status-finished {
+  background: #d4edda;
+  color: #1e6b32;
+}
+
+/* History screen: attempts grouped by session (one day) */
+
+.session h2 {
+  margin: 20px 0 4px;
+  font-size: 1.05rem;
+}
+
+.session-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.session-item a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #ddd;
+  color: inherit;
+  text-decoration: none;
+}
+
+.session-item .route-grade {
+  min-width: 2.5em;
+}
+
+.item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.item-time {
+  margin-left: auto;
+  flex: none;
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.load-more {
+  width: 100%;
+  margin: 16px 0;
+  padding: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  border: 1px solid #1a5fb4;
+  border-radius: 4px;
+  background: #fff;
+  color: #1a5fb4;
 }

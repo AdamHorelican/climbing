@@ -3,6 +3,7 @@
 
 var COLOURS = ['RED', 'YELLOW', 'BLACK', 'WHITE', 'PINK', 'GRAY', 'BLUE', 'GREEN', 'PURPLE', 'MINT', 'ORANGE', 'TEAL'];
 var DISCIPLINE_NAMES = { LEAD: 'Lead', BOULDER: 'Boulder' };
+var STATUS_TEXT = { NOT_TRIED: 'Not tried', TRIED: 'Tried', FINISHED: 'Finished' };
 
 var filters = document.getElementById('filters');
 var routeList = document.getElementById('route-list');
@@ -63,7 +64,7 @@ async function fillGradeOptions(select, discipline, firstOption, selectedId) {
 
 async function loadRoutes() {
   var params = new URLSearchParams();
-  ['discipline', 'gradeId', 'holdColour'].forEach(function (name) {
+  ['discipline', 'gradeId', 'holdColour', 'myStatus'].forEach(function (name) {
     if (filters[name].value) {
       params.set(name, filters[name].value);
     }
@@ -99,6 +100,7 @@ filters.discipline.addEventListener('change', async function () {
 });
 filters.gradeId.addEventListener('change', loadRoutes);
 filters.holdColour.addEventListener('change', loadRoutes);
+filters.myStatus.addEventListener('change', loadRoutes);
 
 function renderRoute(route) {
   var row = document.getElementById('route-row').content.firstElementChild.cloneNode(true);
@@ -108,6 +110,10 @@ function renderRoute(route) {
   row.querySelector('.route-grade').textContent = route.grade.label;
   row.querySelector('.route-meta').textContent = colourName(route.holdColour) + ' · '
       + DISCIPLINE_NAMES[route.discipline] + ' · added ' + new Date(route.createdAt).toLocaleDateString();
+  // My status on this route (computed by the server from my own attempts).
+  var status = row.querySelector('.status');
+  status.textContent = STATUS_TEXT[route.myStatus];
+  status.classList.add('status-' + route.myStatus.toLowerCase());
   if (isAdmin) {
     setUpAdminActions(row, route);
   }

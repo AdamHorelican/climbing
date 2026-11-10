@@ -54,7 +54,7 @@ A mobile-first web app for one climbing gym. The admin keeps a list of the gym's
 
 ### Navigation
 - **FR-15** Three screens, reachable from a navigation bar: **Routes** (default), **History**, **Pyramid**.
-- **FR-16** The History screen lists all my attempts across all routes, newest first, including attempts on archived routes. This is where archived routes' history is found.
+- **FR-16** The History screen lists all my attempts across all routes, newest first, including attempts on archived routes. This is where archived routes' history is found. grouped by session; one session = one day (Copenhagen time)
 
 ### Stats
 - **FR-17** A grade pyramid per discipline: number of successful attempts per grade, all time. Every successful attempt counts, so a route finished three times counts three times.

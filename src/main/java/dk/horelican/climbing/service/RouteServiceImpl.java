@@ -5,8 +5,10 @@ import dk.horelican.climbing.model.Grade;
 import dk.horelican.climbing.model.HoldColour;
 import dk.horelican.climbing.model.IdempotentResource;
 import dk.horelican.climbing.model.Route;
+import dk.horelican.climbing.model.RouteStatus;
 import dk.horelican.climbing.repository.AttemptRepository;
 import dk.horelican.climbing.repository.GradeRepository;
+import dk.horelican.climbing.repository.RouteProgress;
 import dk.horelican.climbing.repository.RouteRepository;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -14,8 +16,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 @Service public class RouteServiceImpl implements RouteService
 {
@@ -27,18 +31,20 @@ import java.util.function.Supplier;
   private final GradeRepository gradeRepository;
   private final AttemptRepository attemptRepository;
   private final IdempotencyService idempotencyService;
+  private final UserService userService;
 
   public RouteServiceImpl(RouteRepository routeRepository, GradeRepository gradeRepository,
-      AttemptRepository attemptRepository, IdempotencyService idempotencyService)
+      AttemptRepository attemptRepository, IdempotencyService idempotencyService, UserService userService)
   {
     this.routeRepository = routeRepository;
     this.gradeRepository = gradeRepository;
     this.attemptRepository = attemptRepository;
     this.idempotencyService = idempotencyService;
+    this.userService = userService;
   }
 
-  @Override @Transactional(readOnly = true) public List<Route> findActive(Discipline discipline, Long gradeId,
-      HoldColour holdColour)
+  @Override @Transactional(readOnly = true) public List<RouteWithStatus> findActive(String username,
+      Discipline discipline, Long gradeId, HoldColour holdColour, RouteStatus myStatus)
   {
     if (gradeId != null)
     {
@@ -48,7 +54,26 @@ import java.util.function.Supplier;
         throw new InvalidGradeException("This grade does not belong to the selected discipline.");
       }
     }
-    return routeRepository.findActive(discipline, gradeId, holdColour);
+    List<Route> routes = routeRepository.findActive(discipline, gradeId, holdColour);
+    // ONE query for the statuses of all routes (scoped to this user), never one query per route.
+    Long userId = userService.findByUsername(username).getId();
+    Map<Long, Integer> finishedByRouteId = attemptRepository.findProgressByUserId(userId).stream()
+        .collect(Collectors.toMap(RouteProgress::getRouteId, RouteProgress::getFinished));
+    // The list is not paginated, so filtering by status here is simple and returns the same as doing it in SQL.
+    return routes.stream()
+        .map(route -> new RouteWithStatus(route, statusOf(finishedByRouteId.get(route.getId()))))
+        .filter(item -> myStatus == null || item.myStatus() == myStatus)
+        .toList();
+  }
+
+  /** null: no attempts on the route; 1: at least one successful attempt; 0: attempts, none successful. */
+  static RouteStatus statusOf(Integer finished)
+  {
+    if (finished == null)
+    {
+      return RouteStatus.NOT_TRIED;
+    }
+    return finished == 1 ? RouteStatus.FINISHED : RouteStatus.TRIED;
   }
 
   @Override @Transactional(readOnly = true) public Route findById(Long id)

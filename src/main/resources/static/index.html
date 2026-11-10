@@ -12,8 +12,8 @@
   </header>
   <nav>
     <a href="/" aria-current="page">Routes</a>
-    <!-- Placeholder links: the screens are built in later tasks. -->
-    <a href="#">History</a>
+    <a href="/history">History</a>
+    <!-- Placeholder link: the screen is built in a later task. -->
     <a href="#">Pyramid</a>
     <!-- Shown by app.js for the admin only; the server enforces the role anyway. -->
     <a href="/admin" id="nav-admin" hidden>Users</a>
@@ -35,6 +35,14 @@
       <label>Colour
         <select name="holdColour" class="colour-select">
           <option value="">All</option>
+        </select>
+      </label>
+      <label>My status
+        <select name="myStatus">
+          <option value="">All</option>
+          <option value="NOT_TRIED">Not tried</option>
+          <option value="TRIED">Tried</option>
+          <option value="FINISHED">Finished</option>
         </select>
       </label>
     </form>
@@ -74,6 +82,7 @@
         <span class="swatch" aria-hidden="true"></span>
         <span class="route-grade"></span>
         <span class="route-meta"></span>
+        <span class="badge status"></span>
       </a>
       <div class="route-admin" hidden>
         <button type="button" class="edit">Edit</button>

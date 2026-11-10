@@ -14,9 +14,13 @@ import dk.horelican.climbing.repository.AttemptRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.Limit;
 import org.springframework.beans.BeanUtils;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -148,7 +152,70 @@ class AttemptServiceImplTest
     assertThat(attempt.getNote()).isNull();
   }
 
+  // --- history ---
+
+  @Test void historyAsksForOneMoreThanTheLimitAndGivesACursorWhenMoreExist()
+  {
+    Attempt newest = attemptAt("2026-11-10T18:00:00Z", 30L);
+    Attempt middle = attemptAt("2026-11-10T17:00:00Z", 20L);
+    Attempt oldest = attemptAt("2026-11-10T16:00:00Z", 10L);
+    when(attemptRepository.findHistory(ANNA, Limit.of(3))).thenReturn(List.of(newest, middle, oldest));
+
+    HistoryPage page = attemptService.history("anna", 2, null);
+
+    assertThat(page.items()).extracting(HistoryEntry::attempt).containsExactly(newest, middle);
+    assertThat(HistoryCursor.decode(page.nextCursor()))
+        .isEqualTo(new HistoryCursor(Instant.parse("2026-11-10T17:00:00Z"), 20L));
+  }
+
+  @Test void historyHasNoCursorOnTheLastPage()
+  {
+    Attempt only = attemptAt("2026-11-10T18:00:00Z", 30L);
+    when(attemptRepository.findHistory(ANNA, Limit.of(3))).thenReturn(List.of(only));
+
+    HistoryPage page = attemptService.history("anna", 2, null);
+
+    assertThat(page.items()).extracting(HistoryEntry::attempt).containsExactly(only);
+    assertThat(page.nextCursor()).isNull();
+  }
+
+  @Test void historyContinuesAfterTheCursor()
+  {
+    Instant at = Instant.parse("2026-11-10T17:00:00Z");
+    when(attemptRepository.findHistoryAfter(ANNA, at, 20L, Limit.of(3))).thenReturn(List.of());
+
+    attemptService.history("anna", 2, new HistoryCursor(at, 20L).encode());
+
+    verify(attemptRepository).findHistoryAfter(ANNA, at, 20L, Limit.of(3));
+    verify(attemptRepository, never()).findHistory(any(), any());
+  }
+
+  @Test void historyGivesEachItemItsCopenhagenSessionDate()
+  {
+    // 23:30 in Copenhagen in winter (UTC+1) is still 10 November there, but 22:30 UTC.
+    Attempt late = attemptAt("2026-11-10T22:30:00Z", 30L);
+    when(attemptRepository.findHistory(ANNA, Limit.of(51))).thenReturn(List.of(late));
+
+    HistoryPage page = attemptService.history("anna", 50, null);
+
+    assertThat(page.items().getFirst().sessionDate()).isEqualTo(LocalDate.of(2026, 11, 10));
+  }
+
+  @Test void historyWithABadCursorFails()
+  {
+    assertThatThrownBy(() -> attemptService.history("anna", 50, "not a cursor"))
+        .isInstanceOf(InvalidCursorException.class);
+  }
+
   // --- helpers ---
+
+  private Attempt attemptAt(String instant, Long id)
+  {
+    Attempt attempt = withId(new Attempt(ANNA, route, LeadOutcome.NOT_TOPPED, 0, null, null, null,
+        FeltDifficulty.EASY, null), id);
+    ReflectionTestUtils.setField(attempt, "attemptedAt", Instant.parse(instant));
+    return attempt;
+  }
 
   private static AttemptAnswers cleanLead(String note)
   {

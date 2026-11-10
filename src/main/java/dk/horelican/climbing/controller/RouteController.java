@@ -7,8 +7,10 @@ import dk.horelican.climbing.model.Discipline;
 import dk.horelican.climbing.model.Grade;
 import dk.horelican.climbing.model.HoldColour;
 import dk.horelican.climbing.model.Route;
+import dk.horelican.climbing.model.RouteStatus;
 import dk.horelican.climbing.service.CreateResult;
 import dk.horelican.climbing.service.RouteService;
+import dk.horelican.climbing.service.RouteWithStatus;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -37,11 +39,14 @@ import java.util.UUID;
     this.routeService = routeService;
   }
 
-  // An invalid discipline or holdColour value is rejected with 400 by Spring MVC before this method runs.
+  // An invalid discipline, holdColour or myStatus value is rejected with 400 by Spring MVC before this method runs.
   @GetMapping public List<RouteResponse> findActive(@RequestParam(required = false) Discipline discipline,
-      @RequestParam(required = false) Long gradeId, @RequestParam(required = false) HoldColour holdColour)
+      @RequestParam(required = false) Long gradeId, @RequestParam(required = false) HoldColour holdColour,
+      @RequestParam(required = false) RouteStatus myStatus, Authentication authentication)
   {
-    return routeService.findActive(discipline, gradeId, holdColour).stream().map(this::toResponse).toList();
+    return routeService.findActive(authentication.getName(), discipline, gradeId, holdColour, myStatus).stream()
+        .map(this::toResponse)
+        .toList();
   }
 
   @GetMapping("/{id}") public RouteResponse findById(@PathVariable Long id)
@@ -71,10 +76,20 @@ import java.util.UUID;
     return ResponseEntity.noContent().build();
   }
 
+  private RouteResponse toResponse(RouteWithStatus item)
+  {
+    return toResponse(item.route(), item.myStatus());
+  }
+
   private RouteResponse toResponse(Route route)
   {
+    return toResponse(route, null);
+  }
+
+  private RouteResponse toResponse(Route route, RouteStatus myStatus)
+  {
     return new RouteResponse(route.getId(), route.getDiscipline(), route.getHoldColour(), toResponse(route.getGrade()),
-        route.getCreatedAt(), route.isArchived());
+        route.getCreatedAt(), route.isArchived(), myStatus);
   }
 
   private GradeResponse toResponse(Grade grade)
